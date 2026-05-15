@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DuckDuckGo Web Image Search</title>
+    <!-- Modern Styling Engine via Tailwind CDN -->
+    <script src="https://tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white min-h-screen font-sans">
+
+    <!-- Top Navigation and Search Section -->
+    <header class="bg-gray-800 shadow-md p-6 sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <h1 class="text-2xl font-bold tracking-tight text-blue-400">DDG Image Finder</h1>
+            
+            <div class="w-full sm:w-auto flex gap-2 flex-grow max-w-lg">
+                <input 
+                    type="text" 
+                    id="searchQuery" 
+                    placeholder="Search for images..." 
+                    class="w-full px-4 py-2 rounded-lg bg-gray-700 border border-gray-600 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                <button 
+                    onclick="searchImages()" 
+                    class="bg-blue-600 hover:bg-blue-500 text-white font-semibold px-6 py-2 rounded-lg transition"
+                >
+                    Search
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Content Wrapper -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Application Status Message -->
+        <p id="statusMessage" class="text-center text-gray-400 mb-8 text-lg">Enter a topic above to search DuckDuckGo images instantly.</p>
+        
+        <!-- Live Loading Spinner -->
+        <div id="loadingIndicator" class="hidden flex justify-center items-center py-12">
+            <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+        </div>
+
+        <!-- Dynamic Results Layout Grid -->
+        <div id="imageGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+    </main>
+
+    <!-- Frontend Core Application JavaScript Engine -->
+    <script>
+        // Listen for "Enter" keypress shortcut inside search bar
+        document.getElementById('searchQuery').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') searchImages();
+        });
+
+        async function searchImages() {
+            const query = document.getElementById('searchQuery').value.trim();
+            const grid = document.getElementById('imageGrid');
+            const status = document.getElementById('statusMessage');
+            const loader = document.getElementById('loadingIndicator');
+
+            if (!query) {
+                status.innerText = "Please provide a valid search word.";
+                return;
+            }
+
+            // Reset UI state for next query layout cycle
+            grid.innerHTML = '';
+            status.innerText = `Searching DuckDuckGo for "${query}"...`;
+            loader.classList.remove('hidden');
+
+            try {
+                // Using an open-source CORS proxy engine wrapper to target DDG API cleanly without backend server requirements
+                const proxyUrl = 'https://allorigins.win';
+                const targetUrl = `https://duckduckgo.com{encodeURIComponent(query)}+images`;
+                
+                const response = await fetch(`${proxyUrl}${encodeURIComponent(targetUrl)}`);
+                if (!response.ok) throw new Error("Network request failed.");
+                
+                const data = await response.json();
+                
+                // Virtual DOM parser constructs elements from web response markup safely
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(data.contents, 'text/html');
+                
+                // DDG HTML legacy layout targets anchor containers for raw images
+                const imageElements = doc.querySelectorAll('.image_link img');
+                
+                loader.classList.add('hidden');
+
+                if (imageElements.length === 0) {
+                    status.innerText = "No image matches were found. Try another term.";
+                    return;
+                }
+
+                status.innerText = `Displaying search results for: "${query}"`;
+
+                // Build modern semantic card deck structure dynamically inside client engine
+                imageElements.forEach(img => {
+                    // Extract safe image src strings mapped inside DDG components
+                    let srcUrl = img.getAttribute('src');
+                    if (srcUrl.startsWith('//')) srcUrl = 'https:' + srcUrl;
+
+                    const card = document.createElement('div');
+                    card.className = "bg-gray-800 rounded-xl overflow-hidden border border-gray-700 shadow-lg hover:scale-[1.02] transition-transform duration-200";
+
+                    card.innerHTML = `
+                        <div class="h-56 bg-gray-900 flex items-center justify-center overflow-hidden">
+                            <img 
+                                src="${srcUrl}" 
+                                alt="${query}" 
+                                class="w-full h-full object-cover" 
+                                onerror="this.parentElement.parentElement.remove()"
+                            >
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+            } catch (error) {
+                loader.classList.add('hidden');
+                status.innerText = "Unable to process the request. DuckDuckGo may be limiting requests right now.";
+                console.error(error);
+            }
+        }
+    </script>
+</body>
+</html>
